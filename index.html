@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Hospital IoT Receptionist</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #e0f7fa 0%, #fce4ec 50%, #fff9c4 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .game {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.12);
+    max-width: 520px;
+    width: 100%;
+    overflow: hidden;
+    border: 4px solid #4fc3f7;
+  }
+  header {
+    background: linear-gradient(90deg, #0288d1, #7b1fa2);
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.4rem; margin-bottom: 4px; }
+  header p { font-size: .85rem; opacity: .9; }
+  .stats {
+    display: flex;
+    justify-content: space-around;
+    padding: 12px;
+    background: #f5f5f5;
+    font-weight: bold;
+    font-size: .95rem;
+  }
+  .stats span { color: #0288d1; }
+  .lives { color: #e53935 !important; }
+  .patient-area {
+    padding: 24px 20px;
+    text-align: center;
+  }
+  .emoji { font-size: 4rem; line-height: 1; margin-bottom: 8px; }
+  .patient-name { font-size: 1.2rem; font-weight: bold; color: #333; }
+  .comment {
+    font-style: italic;
+    color: #666;
+    margin: 10px 0 16px;
+    min-height: 2.4em;
+    font-size: .95rem;
+  }
+  .reading {
+    background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+    border: 2px dashed #7e57c2;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #4527a0;
+  }
+  .reading .label { font-size: .75rem; color: #888; font-weight: normal; display: block; }
+  .tip {
+    background: #fff8e1;
+    border-left: 4px solid #ffc107;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font-size: .82rem;
+    color: #795548;
+    text-align: left;
+    border-radius: 0 8px 8px 0;
+  }
+  .tip strong { color: #f57c00; }
+  .buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 20px 20px;
+  }
+  .btn {
+    padding: 14px 8px;
+    border: none;
+    border-radius: 12px;
+    font-size: .9rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+    transition: transform .1s, box-shadow .1s;
+  }
+  .btn:hover { transform: scale(1.03); box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .btn:active { transform: scale(.97); }
+  .btn-emergency { background: #e53935; }
+  .btn-clinic { background: #43a047; }
+  .btn-cardio { background: #8e24aa; }
+  .btn-pharmacy { background: #fb8c00; }
+  .btn-discharge { background: #00897b; }
+  .feedback {
+    padding: 12px 20px;
+    text-align: center;
+    font-weight: bold;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .feedback.ok { background: #c8e6c9; color: #2e7d32; }
+  .feedback.bad { background: #ffcdd2; color: #c62828; }
+  .feedback.neutral { background: #e3f2fd; color: #1565c0; }
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 20px;
+    padding: 32px;
+    text-align: center;
+    max-width: 340px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+  .modal h2 { font-size: 1.6rem; margin-bottom: 12px; }
+  .modal p { color: #555; margin-bottom: 20px; }
+  .modal .big { font-size: 3rem; margin-bottom: 12px; }
+  .restart {
+    background: linear-gradient(90deg, #0288d1, #7b1fa2);
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 25px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  footer {
+    text-align: center;
+    padding: 10px;
+    font-size: .75rem;
+    color: #999;
+    border-top: 1px solid #eee;
+  }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <header>
+    <h1>🏥 Smart Hospital IoT Receptionist</h1>
+    <p>Route patients to the right department!</p>
+  </header>
+  <div class="stats">
+    <div>Score: <span id="score">0</span> / 20</div>
+    <div>Lives: <span id="lives" class="lives">❤️❤️❤️</span></div>
+  </div>
+  <div class="patient-area">
+    <div class="emoji" id="emoji">🧑‍🦽</div>
+    <div class="patient-name" id="name">Patient</div>
+    <div class="comment" id="comment">"..."</div>
+    <div class="reading" id="reading"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+  <div class="feedback neutral" id="feedback">Click a department to send the patient!</div>
+  <div class="buttons">
+    <button class="btn btn-emergency" onclick="guess('Emergency')">🚨 Emergency</button>
+    <button class="btn btn-clinic" onclick="guess('Clinic')">🩺 Clinic</button>
+    <button class="btn btn-cardio" onclick="guess('Cardiology')">❤️ Cardiology</button>
+    <button class="btn btn-pharmacy" onclick="guess('Pharmacy')">💊 Pharmacy</button>
+    <button class="btn btn-discharge" onclick="guess('Discharge')">✅ Discharge</button>
+  </div>
+  <footer>By Dave Tng</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="big" id="modalEmoji">🎉</div>
+    <h2 id="modalTitle">You Win!</h2>
+    <p id="modalText">Great job!</p>
+    <button class="restart" onclick="startGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+const DEPTS = ['Emergency','Clinic','Cardiology','Pharmacy','Discharge'];
+const EMOJIS = ['🧑‍🦽','👴','👵','🧒','👩','👨','🧑','👶','🧑‍🦼','👩‍🦯'];
+const NAMES = ['Alex','Sam','Jordan','Casey','Riley','Morgan','Taylor','Jamie','Quinn','Avery'];
+const COMMENTS = [
+  '"Is the vending machine working?"','"I brought my own pillow!"',
+  '"Do you have Wi-Fi here?"','"My cat told me to come."',
+  '"I googled my symptoms… bad idea."','"Can I get a sticker?"',
+  '"I only came for the free juice."','"Is this the hotel?"',
+  '"My smartwatch made me come."','"I hope the doctor likes dad jokes."'
+];
+const TIPS = {
+  Emergency: 'IoT fall sensors alert staff instantly when a patient tumbles!',
+  Clinic: 'Smart thermometers can detect fever trends before symptoms worsen.',
+  Cardiology: 'Wearable ECG monitors catch heart issues between clinic visits.',
+  Pharmacy: 'Smart pill dispensers remind patients and alert nurses if doses are missed.',
+  Discharge: 'IoT trackers confirm patients are stable before safe discharge.'
+};
+
+const CASES = [
+  { dept:'Emergency', reading:'O₂ Saturation: 87%', detail:'Below safe level' },
+  { dept:'Emergency', reading:'⚠️ Fall Detected', detail:'Sensor triggered in Room 4B' },
+  { dept:'Emergency', reading:'Blood Pressure: 185/120', detail:'Critically high' },
+  { dept:'Clinic', reading:'Temperature: 39.2°C', detail:'High fever detected' },
+  { dept:'Clinic', reading:'Flu Symptoms Detected', detail:'Cough, fatigue, body aches' },
+  { dept:'Cardiology', reading:'ECG: Abnormal Rhythm', detail:'Irregular heartbeat pattern' },
+  { dept:'Cardiology', reading:'Chest Pain Reported', detail:'Severity: 7/10' },
+  { dept:'Pharmacy', reading:'Medication Refill Due', detail:'Prescription: Lisinopril' },
+  { dept:'Pharmacy', reading:'Missed Dose Alert', detail:'Metformin not taken today' },
+  { dept:'Discharge', reading:'Treatment Completed ✓', detail:'All procedures finished' },
+  { dept:'Discharge', reading:'Vitals Normal — Ready', detail:'Doctor approved discharge' }
+];
+
+let score, lives, current, locked, audioCtx;
+
+function beep(freq, dur, type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch(e) {}
+}
+
+function playCorrect() { beep(523,.1); setTimeout(()=>beep(659,.15),100); }
+function playWrong() { beep(200,.3,'sawtooth'); }
+function playWin() { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*120)); }
+
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+
+function newPatient() {
+  current = { ...pick(CASES) };
+  current.emoji = pick(EMOJIS);
+  current.name = pick(NAMES);
+  current.comment = pick(COMMENTS);
+  document.getElementById('emoji').textContent = current.emoji;
+  document.getElementById('name').textContent = current.name;
+  document.getElementById('comment').textContent = current.comment;
+  document.getElementById('reading').innerHTML =
+    '<span class="label">IoT Device Reading</span>' + current.reading +
+    '<br><small style="color:#888;font-weight:normal">' + current.detail + '</small>';
+  document.getElementById('tip').innerHTML =
+    '<strong>💡 IoT Tip:</strong> ' + TIPS[current.dept];
+}
+
+function setFeedback(msg, cls) {
+  const el = document.getElementById('feedback');
+  el.textContent = msg;
+  el.className = 'feedback ' + cls;
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = '❤️'.repeat(lives) + '🖤'.repeat(3-lives);
+}
+
+function showEnd(won) {
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('modalEmoji').textContent = won ? '🎉' : '😢';
+  document.getElementById('modalTitle').textContent = won ? 'You Win!' : 'Game Over';
+  document.getElementById('modalText').textContent = won
+    ? 'You routed 20 patients correctly! The hospital runs like clockwork.'
+    : 'Too many wrong routes. The patients are confused!';
+  if (won) playWin();
+}
+
+function guess(dept) {
+  if (locked) return;
+  locked = true;
+  if (dept === current.dept) {
+    score++;
+    playCorrect();
+    setFeedback('✅ Correct! Sent to ' + dept + '. Nice work!', 'ok');
+    updateStats();
+    if (score >= 20) { setTimeout(()=>showEnd(true), 800); return; }
+    setTimeout(() => { locked = false; newPatient(); setFeedback('Click a department to send the patient!', 'neutral'); }, 1200);
+  } else {
+    lives--;
+    playWrong();
+    setFeedback('❌ Wrong! Needed ' + current.dept + ', not ' + dept + '.', 'bad');
+    updateStats();
+    if (lives <= 0) { setTimeout(()=>showEnd(false), 800); return; }
+    setTimeout(() => { locked = false; newPatient(); setFeedback('Try again — read the IoT data carefully!', 'neutral'); }, 1500);
+  }
+}
+
+function startGame() {
+  score = 0; lives = 3; locked = false;
+  document.getElementById('overlay').classList.remove('show');
+  updateStats();
+  newPatient();
+  setFeedback('Click a department to send the patient!', 'neutral');
+}
+
+startGame();
+</script>
+</body>
+</html>
